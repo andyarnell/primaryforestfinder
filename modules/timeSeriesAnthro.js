@@ -1,7 +1,7 @@
 // =====================================================================
 // timeseriesAnthro.js -- PFF anthropogenic / land-use datasets module
 // =====================================================================
-// VERSION. Scripts require() this file live from the GEE repo (GEE can't
+// VERSION. Scripts load this file live from the GEE repo (GEE can't
 // pin a version), so each run records MODULE_VERSION in its metadata and
 // methods note. When you change a dataset, asset ID, threshold or
 // processing step here, bump MODULE_VERSION and add a history line below
@@ -113,7 +113,6 @@ exports.preprocessGlc = preprocessGlc;
 // Example usage of preprocessGlc 
 // ---------------------------------------------------------------------
 // (Uncomment and modify the following lines as needed)
-// var glcFcs30d = require('users/your_username/your_script_folder:glc_fcs30d.js').glcFcs30d;
 
 // var targetYears = [1990, 2000, 2010, 2015, 2020];
 // var analysisYear = targetYears[4];

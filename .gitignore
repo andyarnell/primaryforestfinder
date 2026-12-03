@@ -39,3 +39,6 @@ tests/local_paths.py
 *.gpkg-wal
 *.sqlite-shm
 *.sqlite-wal
+
+# Local working analyses (private, not for publication)
+assessments/

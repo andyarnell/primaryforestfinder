@@ -1,20 +1,15 @@
 ﻿  // Primary Forest Finder App
-  var PFF_SCRIPT_VERSION = "4.16.0-beta.18";
+  var PFF_SCRIPT_VERSION = "4.16.0-beta.19";
 
-  // Datasets module. require() loads the live copy from the GEE repo (GEE
-  // can't pin a version), so print its MODULE_VERSION once; it is also
-  // recorded in run metadata and the methods note.
-  var ANTHRO_MODULE_PATH = "users/andyarnellgee/apps:modules/timeseriesAnthro.js";
-  var _anthroVersionPrinted = false;
-  function getAnthroModule() {
-    var mod = require(ANTHRO_MODULE_PATH);  // cached by GEE after the first call
-    if (!_anthroVersionPrinted) {
-      _anthroVersionPrinted = true;
-      print('Datasets module (timeseriesAnthro.js) ' +
-            (mod.MODULE_VERSION ? 'v' + mod.MODULE_VERSION : 'unversioned'));
-    }
-    return mod;
-  }
+  // Datasets module. GEE loads the live copy from the repo (it can't pin a
+  // version); its MODULE_VERSION is printed here and recorded in run metadata
+  // and the methods note.
+  // Keep this load here at the top level, with the path written as a string,
+  // like the other modules below.
+  var anthroModule = require("users/andyarnellgee/apps:modules/timeseriesAnthro.js");
+  print('Datasets module (timeseriesAnthro.js) ' +
+        (anthroModule.MODULE_VERSION ? 'v' + anthroModule.MODULE_VERSION : 'unversioned'));
+  function getAnthroModule() { return anthroModule; }
 
   // Changelog: see CHANGELOG_GEE.md
 
@@ -27,6 +22,11 @@
   // permissions that published-app users typically don't have. The
   // in-browser "Download to Computer" path remains available.
   var IS_PUBLISHED_APP = false;
+
+  // Set to true ONLY for the copy published at the old address
+  // (ee-andyarnellgee.projects.earthengine.app): shows a bar linking to the new app.
+  var SHOW_APP_MOVED_NOTICE = false;
+  var NEW_APP_URL = 'https://fao-fra-493913.projects.earthengine.app/view/primary-forest-finder';
 
   var latestMaskedForest = {};
   var latestMaskedPrimaryForest = {};
@@ -97,6 +97,23 @@
     return countries.filter(ee.Filter.eq(property_name, countryName));
   }
 
+  // Country centre for zooming the map. Fetched in the background and cached:
+  // a blocking .getInfo() here took 1-24 s per country and froze the page
+  // (browser "Wait" prompt).
+  var countryCentreCache = {};
+  function withCountryCentre(countryName, callback) {
+    if (countryCentreCache[countryName]) {
+      callback(countryCentreCache[countryName]);
+      return;
+    }
+    getCountryFeatures(countryName).geometry().centroid().coordinates()
+      .evaluate(function(c, err) {
+        if (err || !c) { print('Could not get the centre of ' + countryName + ': ' + err); return; }
+        countryCentreCache[countryName] = c;
+        callback(c);
+      });
+  }
+
   //distance thresholds
   var neighborhoodSize = 170 // 167 is about 5km at 30m resolution (30*167 = 5010)
 
@@ -117,7 +134,7 @@
     strict: ['Ia', 'Ib','II'],
     no_filter: ["Not Assigned", "Not Reported", "IV", "II", "III", "V", "Ia", "VI", "Ib", "Not Applicable"]
   };
-  var current_year = ee.Date(Date.now()).get('year').getInfo(); 
+  var current_year = new Date().getFullYear();  // client-side: no blocking server call at startup
   var selected_iucn_categories = categories['strict'];
 
   // ============================================
@@ -1049,17 +1066,17 @@
     onClick: function() {
       var selectedCountry = countrySelector.getValue();
       if (!selectedCountry) return;
-      var country_features = getCountryFeatures(selectedCountry);
-      var centroid = country_features.geometry().centroid().coordinates().getInfo();
-      var useSplitScreen = enableSplitScreenCheckbox.getValue();
-      if (useSplitScreen && map1) {
-        map1.setCenter(centroid[0], centroid[1], 6);
-        if (map2) {
+      withCountryCentre(selectedCountry, function(centroid) {
+        var useSplitScreen = enableSplitScreenCheckbox.getValue();
+        if (useSplitScreen && map1) {
+          map1.setCenter(centroid[0], centroid[1], 6);
+          if (map2) {
+            map2.setCenter(centroid[0], centroid[1], 6);
+          }
+        } else if (map2) {
           map2.setCenter(centroid[0], centroid[1], 6);
         }
-      } else if (map2) {
-        map2.setCenter(centroid[0], centroid[1], 6);
-      }
+      });
     },
     style: {margin: '4px 2px', padding: '0px 4px', fontSize: '24px'}
   });
@@ -2075,6 +2092,12 @@
     bundle['run__timeseries_anthro_version'] = _anthro.MODULE_VERSION || 'unversioned';
     bundle['run__known_data_issues'] = (_anthro.KNOWN_ISSUES || [])
       .map(function(k) { return k.id; }).join(', ') || 'none';
+    // FRA comparison figures: which table they come from and when it was retrieved.
+    // (FRA_META is absent in the pre-beta.19 module, hence the guard.)
+    var _fraMeta = fraStats.FRA_META;
+    bundle['run__fra_stats_source'] = _fraMeta
+      ? (_fraMeta.source + ', ' + _fraMeta.basis + ', retrieved ' + _fraMeta.retrieved)
+      : 'unversioned';
     bundle['run__timestamp']          = new Date().toISOString();
     bundle['run__country']            = countrySelector.getValue();
     bundle['run__iso3']               = iso3;
@@ -6035,8 +6058,27 @@
   });
 
   // Root container with top bar and main content
+  var rootWidgets = [topBar, mainContainer];
+  if (SHOW_APP_MOVED_NOTICE) {
+    var movedBg = '#fff3cd';
+    rootWidgets.unshift(ui.Panel({
+      widgets: [
+        ui.Label('Primary Forest Finder has moved. Please use the new address:',
+          {fontSize: '13px', fontWeight: 'bold', margin: '4px 6px 4px 8px', backgroundColor: movedBg}),
+        ui.Label({
+          value: NEW_APP_URL,
+          style: {fontSize: '13px', color: 'blue', textDecoration: 'underline',
+                  margin: '4px 8px 4px 0', backgroundColor: movedBg},
+          targetUrl: NEW_APP_URL
+        })
+      ],
+      layout: ui.Panel.Layout.flow('horizontal', true),
+      style: {stretch: 'horizontal', backgroundColor: movedBg, padding: '2px 0',
+              border: '1px solid #e0c36a'}
+    }));
+  }
   var rootContainer = ui.Panel({
-    widgets: [topBar, mainContainer],
+    widgets: rootWidgets,
     layout: ui.Panel.Layout.flow('vertical'),
     style: {stretch: 'both'}
   });
@@ -6121,7 +6163,7 @@
   };
 
   // Preserve view for manual recentering
-  var lastCenter = null; // ee.Geometry.Point
+  var lastCenter = null; // [lon, lat]
   var lastZoom = null;   // number
   var previousCountry = null; // Track last selected country name
 
@@ -6293,7 +6335,7 @@
         lastZoom = activeMapPre.getZoom();
         var cPre = activeMapPre.getCenter(); // returns {lon, lat}
         if (cPre && typeof cPre.lon === 'number' && typeof cPre.lat === 'number') {
-          lastCenter = ee.Geometry.Point([cPre.lon, cPre.lat]);
+          lastCenter = [cPre.lon, cPre.lat];
           print('Captured view: ' + cPre.lon + ', ' + cPre.lat + ' @ zoom ' + lastZoom);
         }
       } catch (e) {
@@ -6471,53 +6513,39 @@
       resetVisibleLayers();
     }
 
-    // After rebuild or clear, ensure maps are centered to avoid default USA view
-    // Priority: restore last view if available; otherwise center on selected country
-    var centroid = country_sel.geometry().centroid().coordinates().getInfo();
-    if (useSplitScreen) {
-      if (map1 && (!map1Center || !map1Zoom)) {
-        if (lastCenter && lastZoom) {
-          var lc1 = lastCenter.coordinates().getInfo();
-          map1.setCenter(lc1[0], lc1[1], lastZoom);
-          map1Center = [lc1[0], lc1[1]];
-          map1Zoom = lastZoom;
-          print('map1 restored to: ' + lc1[0] + ', ' + lc1[1] + ' @ ' + lastZoom);
-        } else {
-          map1.setCenter(centroid[0], centroid[1], 6);
-          map1Center = [centroid[0], centroid[1]];
-          map1Zoom = 6;
-          print('map1 centered to country centroid');
-        }
+    // After rebuild or clear, ensure maps are centered to avoid default USA view.
+    // Priority: restore last view if available; otherwise center on the selected
+    // country. Also zoom to the country when it changes (map1 in split mode --
+    // the linker moves map2 -- else map2). The country centre arrives in the
+    // background (withCountryCentre) so the page doesn't freeze.
+    function setTrackedCentre(id, lon, lat, zoom) {
+      var m = (id === 1) ? map1 : map2;
+      if (!m) return;
+      m.setCenter(lon, lat, zoom);
+      if (id === 1) { map1Center = [lon, lat]; map1Zoom = zoom; }
+      else          { map2Center = [lon, lat]; map2Zoom = zoom; }
+    }
+    var needCountryCentre = [];
+    (useSplitScreen ? [1, 2] : [2]).forEach(function(id) {
+      var m = (id === 1) ? map1 : map2;
+      var hasView = (id === 1) ? (map1Center && map1Zoom) : (map2Center && map2Zoom);
+      if (!m || hasView) return;
+      if (lastCenter && lastZoom) {
+        setTrackedCentre(id, lastCenter[0], lastCenter[1], lastZoom);
+      } else {
+        needCountryCentre.push(id);
       }
-      if (map2 && (!map2Center || !map2Zoom)) {
-        if (lastCenter && lastZoom) {
-          var lc2 = lastCenter.coordinates().getInfo();
-          map2.setCenter(lc2[0], lc2[1], lastZoom);
-          map2Center = [lc2[0], lc2[1]];
-          map2Zoom = lastZoom;
-          print('map2 restored to: ' + lc2[0] + ', ' + lc2[1] + ' @ ' + lastZoom);
-        } else {
-          map2.setCenter(centroid[0], centroid[1], 6);
-          map2Center = [centroid[0], centroid[1]];
-          map2Zoom = 6;
-          print('map2 centered to country centroid');
-        }
-      }
-    } else {
-      if (map2 && (!map2Center || !map2Zoom)) {
-        if (lastCenter && lastZoom) {
-          var lc = lastCenter.coordinates().getInfo();
-          map2.setCenter(lc[0], lc[1], lastZoom);
-          map2Center = [lc[0], lc[1]];
-          map2Zoom = lastZoom;
-          print('map2 restored to: ' + lc[0] + ', ' + lc[1] + ' @ ' + lastZoom);
-        } else {
-          map2.setCenter(centroid[0], centroid[1], 6);
-          map2Center = [centroid[0], centroid[1]];
-          map2Zoom = 6;
-          print('map2 centered to country centroid');
-        }
-      }
+    });
+    var zoomMapId = useSplitScreen ? 1 : 2;
+    if (countryChanged && needCountryCentre.indexOf(zoomMapId) === -1) {
+      needCountryCentre.push(zoomMapId);
+    }
+    if (needCountryCentre.length > 0) {
+      var countryToCentre = selectedCountry;
+      withCountryCentre(countryToCentre, function(c) {
+        if (countrySelector.getValue() !== countryToCentre) return;  // user has moved on
+        needCountryCentre.forEach(function(id) { setTrackedCentre(id, c[0], c[1], 6); });
+      });
     }
     
     // Configure map layout based on split screen setting
@@ -6561,15 +6589,6 @@
       // Apply gray map style to both maps
       map1.setOptions('Gray', {Gray: GRAYMAP});
       map2.setOptions('Gray', {Gray: GRAYMAP});
-      
-      // Auto-zoom on first load or country change
-      if (countryChanged) {
-        print('Zooming to: ' + selectedCountry);
-        map1.setCenter(centroid[0], centroid[1], 6);
-        map1Center = [centroid[0], centroid[1]];
-        map1Zoom = 6;
-        logCenterExplicit('map1 after zoom', map1Center, map1Zoom);
-      }
     } else {
       // Single map mode - remove old year labels if they exist
       if (yearLabel1Widget && map1) {
@@ -6595,15 +6614,6 @@
       
       map2.add(yearLabel2Widget);
       map2.setOptions('Gray', {Gray: GRAYMAP});
-      
-      // Auto-zoom on first load or country change
-      if (countryChanged) {
-        print('Zooming to: ' + selectedCountry);
-        map2.setCenter(centroid[0], centroid[1], 6);
-        map2Center = [centroid[0], centroid[1]];
-        map2Zoom = 6;
-        logCenterExplicit('map2 after zoom', map2Center, map2Zoom);
-      }
     }
     //old
     // // Function to add layers to a map for a given year

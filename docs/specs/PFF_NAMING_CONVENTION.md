@@ -340,7 +340,7 @@ Forest (≈FRA def):                            2,705 km²    [FRA 2025: 2,725 �
 
 - Per FRA: Forest = Naturally regenerating forest + Planted forest (mutually exclusive)
 - Per FRA: Naturally regenerating forest INCLUDES Primary forest as a subset
-- FRA comparators come from `modules/fraStats.js`: forest area (235 countries), primary forest (56), naturally regenerating (86)
+- FRA comparators come from `modules/fraStats.js` (regenerated 2026-12-02 from the official FRA 2025 bulk download): forest area (236 countries and areas), primary forest (169), naturally regenerating (229), reporting years 1990-2025
 - **Planted forest area is NOT shown as a stats row** — `02d_planted_forest` is consumed as an input to the nat-reg derivation, not reported as a separate forest-type. Users who want plantation area can compute it directly from the saved `02d_planted_forest.tif` raster.
 - Rows are hidden (not shown as "—") when the corresponding layer wasn't produced this run
 - "Other naturally regenerating forest" = `02c − 04a` is rarely worth a separate row — surface only if a workflow specifically needs that subset
