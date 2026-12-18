@@ -1,5 +1,5 @@
 ﻿  // Primary Forest Finder App
-  var PFF_SCRIPT_VERSION = "4.16.0-beta.19";
+  var PFF_SCRIPT_VERSION = "4.16.0-beta.20";
 
   // Datasets module. GEE loads the live copy from the repo (it can't pin a
   // version); its MODULE_VERSION is printed here and recorded in run metadata
@@ -158,10 +158,13 @@
       reducer: ee.Reducer.min()
     });
 
-  // Pre-compute category masks for each IUCN category
+  // Pre-compute category masks for each IUCN category.
+  // WDPA renamed WDPAID -> SITE_ID (WDPA_PID -> SITE_PID). WDPAID now reads
+  // as null, so every category mask came out empty and the protected-area
+  // exception silently did nothing (fixed in beta.20).
   allWdpaCategories.forEach(function(cat) {
     wdpaCategoryMasks[cat] = wdpaBase.filter(ee.Filter.eq('IUCN_CAT', cat))
-      .reduceToImage({properties: ['WDPAID'], reducer: ee.Reducer.first()})
+      .reduceToImage({properties: ['SITE_ID'], reducer: ee.Reducer.first()})
       .unmask(0).gt(0);
   });
 

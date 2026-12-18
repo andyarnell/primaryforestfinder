@@ -18,7 +18,7 @@
 
 // ═══ 1. CONFIGURATION ═══════════════════════════════════════════════
 
-var SCRIPT_VERSION = '1.2.1';  // 1.2.1: records timeseriesAnthro.js MODULE_VERSION + known data issues in run metadata
+var SCRIPT_VERSION = '1.2.2';  // 1.2.2: WDPA SITE_ID fix (protected-area layer was empty). 1.2.1: records timeseriesAnthro.js MODULE_VERSION + known data issues in run metadata
 var EXPORT_SCALE = 90;
 var EXPORT_CRS = 'EPSG:4326';
 
@@ -138,7 +138,7 @@ var allWdpaCategories = ['Ia','Ib','II','III','IV','V','VI','Not Reported','Not 
 var wdpaCategoryMasks = {};
 allWdpaCategories.forEach(function(cat) {
   wdpaCategoryMasks[cat] = wdpaBase.filter(ee.Filter.eq('IUCN_CAT', cat))
-    .reduceToImage({properties: ['WDPAID'], reducer: ee.Reducer.first()})
+    .reduceToImage({properties: ['SITE_ID'], reducer: ee.Reducer.first()})  // WDPA renamed WDPAID -> SITE_ID
     .unmask(0).gt(0);
 });
 

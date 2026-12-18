@@ -1,5 +1,12 @@
 # Changelog — pff_4.js (GEE app)
 
+## v4.16.0-beta.20 (protected-area exception restored)
+- **Fix: the protected-area exception did nothing.** The WDPA dataset in Earth Engine (`WCMC/WDPA/current/polygons`) renamed `WDPAID` to `SITE_ID` (and `WDPA_PID` to `SITE_PID`). The IUCN-category masks were built from `WDPAID`, which now reads as null, so every mask was empty. No forest was kept as primary for lying in an old protected area, and the `03b protection_legal` raster export was all zeros. The masks now use `SITE_ID`. The unfiltered protected-area vector export was not affected.
+- **Since when:** the WDPA copy already had the new field names by May 2026. The Thailand batch export of 8 May 2026 has `SITE_ID` in its protected-area vector and an all-zero protected-area raster, so runs at the Bangkok and Valdivia workshops had no WDPA protected-area exception.
+- **Expected change:** primary forest (`03c`, `04a`) grows where forest inside a qualifying protected area falls within a human-influence buffer. With the defaults (IUCN Ia, Ib, II, designated 30 or more years ago, so 1996 or earlier in 2026) the qualifying protected area is about 8.2 Mha in Thailand, 1.4 Mha in Madagascar and 0.2 Mha in Gabon; before the fix it was zero everywhere.
+- **Same fix in the batch export tools:** `tools/pff_batch_export_asia_pacific.js` v1.2.2 and the Gabon workshop copy (`tools/pff_batch_export_gabon_workshop.{js,py}` v1.3.1). QGIS plugin code is unaffected, but protected-area rasters exported from GEE before this fix are empty and should be re-exported before use as plugin input.
+- **Paste `pff_4.js` into `primary_forest_finder_v4` and republish both apps** (new address as is; old address with `SHOW_APP_MOVED_NOTICE = true`). No module changes.
+
 ## v4.16.0-beta.19 (FRA comparison figures corrected)
 - **Why a version bump for a data-only fix:** the FRA line in the statistics panel changes for most countries (values appear where it used to say "primary: not reported"), and the version label is the only thing an app user sees. Results saved before and after can now be told apart by `run__pff_script_version`. Run metadata also gains `run__fra_stats_source` (table, basis and retrieval date of the FRA figures).
 - **Fix: datasets module failed to load ("Module not found") in beta.18 and the first beta.19 paste.** It was loaded on first use, inside a function, and in beta.18 through a variable. It is now loaded once at the top of the script, with the path written as a string, like the other modules.
