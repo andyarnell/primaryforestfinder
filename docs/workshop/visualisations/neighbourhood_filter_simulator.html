@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neighbourhood filter — Primary Forest Finder</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #f5f4f0;
+    color: #1a1a18;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 1.5rem;
+  }
+  header h1 {
+    font-size: 20px;
+    font-weight: 500;
+    color: #1a1a18;
+    margin-bottom: 4px;
+  }
+  header p {
+    font-size: 13px;
+    color: #5f5e5a;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    background: #e1f5ee;
+    color: #085041;
+    border: 0.5px solid #5dcaa5;
+    border-radius: 20px;
+    padding: 2px 10px;
+    margin-bottom: 10px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    border: 0.5px solid #d3d1c7;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .grid-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (max-width: 620px) {
+    .grid-layout { grid-template-columns: 1fr; }
+  }
+
+  svg#grid-svg { width: 100%; display: block; }
+
+  .hint {
+    font-size: 11px;
+    color: #888780;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .controls { display: flex; flex-direction: column; gap: 14px; }
+
+  .ctrl-block {
+    background: #f5f4f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .ctrl-block label {
+    font-size: 12px;
+    color: #5f5e5a;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .ctrl-val {
+    font-size: 22px;
+    font-weight: 500;
+    color: #1a1a18;
+    margin-bottom: 8px;
+    line-height: 1;
+  }
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: #d3d1c7;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #1a1a18;
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #888780;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #1a1a18;
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #888780;
+  }
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #888780;
+    margin-top: 4px;
+  }
+
+  .stat-block {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 0.5px solid #d3d1c7;
+  }
+  .stat-block label { font-size: 12px; color: #5f5e5a; display: block; margin-bottom: 4px; }
+  .stat-big { font-size: 28px; font-weight: 500; color: #1a1a18; line-height: 1; }
+  .bar-wrap { margin-top: 8px; height: 6px; background: #f1efe8; border-radius: 3px; overflow: visible; position: relative; }
+  .bar-fill { height: 100%; width: 0%; border-radius: 3px; transition: width 0.3s, background 0.3s; }
+  .bar-marker { position: absolute; top: -3px; height: 12px; width: 2px; background: #D85A30; border-radius: 1px; transition: left 0.3s; }
+  .bar-hint { font-size: 10px; color: #888780; margin-top: 5px; }
+
+  .counts { display: flex; gap: 16px; }
+  .count-item label { font-size: 10px; color: #888780; display: block; margin-bottom: 2px; }
+  .count-item span { font-size: 18px; font-weight: 500; }
+  .c-kept { color: #085041; }
+  .c-excl { color: #993c1d; }
+  .c-total { color: #1a1a18; }
+
+  .verdict {
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    transition: background 0.3s, color 0.3s, border 0.3s;
+    border: 0.5px solid #d3d1c7;
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #5f5e5a;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 0.5px solid #e8e6e0;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .leg-sq { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+  .leg-line { width: 20px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+  .leg-outline { width: 12px; height: 12px; border-radius: 2px; border: 2px solid #EF9F27; flex-shrink: 0; }
+
+  .explainer {
+    font-size: 13px;
+    color: #5f5e5a;
+    line-height: 1.7;
+    margin-bottom: 1rem;
+  }
+  .explainer strong { color: #1a1a18; font-weight: 500; }
+
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: #888780;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 0.5px solid #d3d1c7;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #1c1c1a; color: #e2e0d8; }
+    .card { background: #252523; border-color: #3d3d3a; }
+    .ctrl-block { background: #1c1c1a; }
+    .ctrl-val, .stat-big { color: #e2e0d8; }
+    .stat-block { background: #252523; border-color: #3d3d3a; }
+    .bar-wrap { background: #2c2c2a; }
+    input[type=range] { background: #3d3d3a; }
+    input[type=range]::-webkit-slider-thumb { background: #e2e0d8; box-shadow: 0 0 0 1px #5f5e5a; border-color: #252523; }
+    input[type=range]::-moz-range-thumb { background: #e2e0d8; box-shadow: 0 0 0 1px #5f5e5a; border-color: #252523; }
+    .verdict { border-color: #3d3d3a; }
+    .legend { border-top-color: #3d3d3a; color: #888780; }
+    footer { color: #5f5e5a; border-top-color: #3d3d3a; }
+    .explainer { color: #888780; }
+    .explainer strong { color: #e2e0d8; }
+    header h1 { color: #e2e0d8; }
+    .range-labels, .bar-hint, .ctrl-block label, .stat-block label, .count-item label, .hint { color: #5f5e5a; }
+  }
+
+  .topline { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .topline .badge { margin-bottom: 0; }
+  .lang-switch { display: flex; gap: 4px; }
+  .lang-switch button { font: inherit; font-size: 11px; padding: 2px 9px; border-radius: 20px; border: 0.5px solid #b4b2a9; background: transparent; color: #5f5e5a; cursor: pointer; }
+  .lang-switch button[aria-pressed="true"] { background: #1a1a18; color: #fff; border-color: #1a1a18; }
+  @media (prefers-color-scheme: dark) {
+    .lang-switch button { border-color: #5f5e5a; color: #888780; }
+    .lang-switch button[aria-pressed="true"] { background: #e2e0d8; color: #1c1c1a; border-color: #e2e0d8; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="topline"><div class="badge">FRA 2025 — Primary Forest Finder</div><div class="lang-switch" role="group" aria-label="Language / Langue / Idioma"><button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="es">ES</button></div></div>
+    <h1 data-i18n="h1">Neighbourhood filter — how is forest density calculated?</h1>
+    <p data-i18n="intro">Click any green pixel to select it as the candidate. Adjust the radius and the threshold to see the effect.</p>
+  </header>
+
+  <div class="card">
+    <div class="grid-layout">
+
+      <div>
+        <p class="hint" data-i18n="hint">Click a forest pixel to move the candidate</p>
+        <svg id="grid-svg" viewBox="0 0 300 300" role="img" data-i18n-aria="aria" aria-label="Interactive grid of forest pixels with neighbourhood filter">
+          <g id="pixels"></g>
+          <circle id="circle-vis" cx="90" cy="120" r="60" fill="none" stroke="#185FA5" stroke-width="2" stroke-dasharray="5 3"/>
+          <g id="candidate-marker">
+            <rect id="cand-rect" x="60" y="90" width="30" height="30" fill="none" stroke="#EF9F27" stroke-width="2.5" rx="3"/>
+            <text id="cand-label" x="75" y="84" text-anchor="middle" font-size="10" font-weight="500" fill="#633806" data-i18n-text="cand">candidate</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="controls">
+
+        <div class="ctrl-block">
+          <label data-i18n="radiusLabel">Neighbourhood radius</label>
+          <div class="ctrl-val" id="radius-val">500 m</div>
+          <input type="range" min="1" max="5" step="1" value="2" id="radius-slider" oninput="update()">
+          <div class="range-labels">
+            <span>250 m</span><span>500 m</span><span>750 m</span><span>1 km</span><span data-i18n="r125">1.25 km</span>
+          </div>
+        </div>
+
+        <div class="ctrl-block">
+          <label data-i18n="thrLabel">Minimum density threshold</label>
+          <div class="ctrl-val" id="threshold-val">50%</div>
+          <input type="range" min="10" max="90" step="5" value="50" id="threshold-slider" oninput="update()">
+          <div class="range-labels">
+            <span data-pct="10">10%</span><span data-pct="50">50%</span><span data-pct="90">90%</span>
+          </div>
+        </div>
+
+        <div class="stat-block">
+          <label data-i18n="densLabel">Candidate density</label>
+          <div class="stat-big" id="density-val">—%</div>
+          <div class="bar-wrap">
+            <div class="bar-fill" id="density-bar"></div>
+            <div class="bar-marker" id="threshold-marker"></div>
+          </div>
+          <p class="bar-hint" data-i18n="densHint">forest pixels ÷ total pixels inside the circle</p>
+        </div>
+
+        <div class="stat-block">
+          <label data-i18n="totalLabel">Total forest pixels</label>
+          <div class="counts">
+            <div class="count-item">
+              <label data-i18n="initial">Initial</label>
+              <span class="c-total" id="total-initial">—</span>
+            </div>
+            <div class="count-item">
+              <label data-i18n="kept">Kept</label>
+              <span class="c-kept" id="total-kept">—</span>
+            </div>
+            <div class="count-item">
+              <label data-i18n="excluded">Excluded</label>
+              <span class="c-excl" id="total-excluded">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="verdict" id="verdict">—</div>
+
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="leg-sq" style="background:#1D9E75;"></div><span data-i18n="legKept">forest kept</span></div>
+      <div class="legend-item"><div class="leg-sq" style="background:#F0997B;"></div><span data-i18n="legExcl">forest excluded</span></div>
+      <div class="legend-item"><div class="leg-sq" style="background:#B4B2A9;"></div><span data-i18n="legNon">non-forest</span></div>
+      <div class="legend-item"><div class="leg-line" style="background:#185FA5; height:2px; border-top: 1px dashed #185FA5; background:none; border-bottom:none;"></div><span data-i18n="legCircle">neighbourhood circle</span></div>
+      <div class="legend-item"><div class="leg-outline"></div><span data-i18n="legCand">active candidate</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="explainer" data-i18n="explainer"></p>
+  </div>
+
+  <footer data-i18n="footer">FAO — Forest Resources Assessment 2025 · Primary Forest Finder (GEE App beta) · Neighbourhood filter</footer>
+
+</div>
+
+<script>
+const I18N = {
+  "en": {
+    "title": "Neighbourhood filter — Primary Forest Finder",
+    "h1": "Neighbourhood filter — how is forest density calculated?",
+    "intro": "Click any green pixel to select it as the candidate. Adjust the radius and the threshold to see the effect.",
+    "hint": "Click a forest pixel to move the candidate",
+    "aria": "Interactive grid of forest pixels with neighbourhood filter",
+    "cand": "candidate",
+    "radiusLabel": "Neighbourhood radius",
+    "r125": "1.25 km",
+    "thrLabel": "Minimum density threshold",
+    "densLabel": "Candidate density",
+    "densHint": "forest pixels ÷ total pixels inside the circle",
+    "totalLabel": "Total forest pixels",
+    "initial": "Initial",
+    "kept": "Kept",
+    "excluded": "Excluded",
+    "legKept": "forest kept",
+    "legExcl": "forest excluded",
+    "legNon": "non-forest",
+    "legCircle": "neighbourhood circle",
+    "legCand": "active candidate",
+    "explainer": "<strong>How does it work?</strong> For each candidate primary-forest pixel, the tool draws a neighbourhood circle around it. It counts how many pixels inside that circle are also forest, and divides by the total number of pixels in the circle. If that density is below the <strong>threshold</strong>, the pixel is considered too isolated and is <strong>dropped</strong> — even if it passed all the earlier filters on age, structure and human intervention.<br><br>A <strong>larger radius</strong> requires the forest to be part of large blocks. A <strong>higher threshold</strong> requires more forest neighbours, making the filter stricter about isolation.",
+    "footer": "FAO — Forest Resources Assessment 2025 · Primary Forest Finder (GEE App beta) · Neighbourhood filter",
+    "verdictKeep": "Candidate: density {d} ≥ {t} — pixel is kept",
+    "verdictDrop": "Candidate: density {d} < {t} — pixel is dropped"
+  },
+  "fr": {
+    "title": "Filtre de voisinage — Primary Forest Finder",
+    "h1": "Filtre de voisinage — comment la densité forestière est-elle calculée ?",
+    "intro": "Cliquez sur n'importe quel pixel vert pour le choisir comme candidat. Ajustez le rayon et le seuil pour voir l'effet.",
+    "hint": "Cliquez sur un pixel de forêt pour déplacer le candidat",
+    "aria": "Grille interactive de pixels forestiers avec filtre de voisinage",
+    "cand": "candidat",
+    "radiusLabel": "Rayon de voisinage",
+    "r125": "1,25 km",
+    "thrLabel": "Seuil de densité minimale",
+    "densLabel": "Densité du candidat",
+    "densHint": "pixels de forêt ÷ total des pixels dans le cercle",
+    "totalLabel": "Total des pixels de forêt",
+    "initial": "Initial",
+    "kept": "Conservés",
+    "excluded": "Exclus",
+    "legKept": "forêt conservée",
+    "legExcl": "forêt exclue",
+    "legNon": "non-forêt",
+    "legCircle": "cercle de voisinage",
+    "legCand": "candidat actif",
+    "explainer": "<strong>Comment ça marche ?</strong> Pour chaque pixel candidat à la forêt primaire, l'outil trace un cercle de voisinage autour de lui. Il compte combien de pixels de ce cercle sont aussi de la forêt, puis divise par le nombre total de pixels du cercle. Si cette densité est inférieure au <strong>seuil</strong>, le pixel est jugé trop isolé et il est <strong>retiré</strong> — même s'il a passé tous les filtres précédents (âge, structure, intervention humaine).<br><br>Un <strong>rayon plus grand</strong> exige que la forêt fasse partie de grands massifs. Un <strong>seuil plus élevé</strong> exige davantage de voisins forestiers, ce qui rend le filtre plus strict vis-à-vis de l'isolement.",
+    "footer": "FAO — Évaluation des ressources forestières mondiales 2025 · Primary Forest Finder (application GEE, version bêta) · Filtre de voisinage",
+    "verdictKeep": "Candidat : densité {d} ≥ {t} — le pixel est conservé",
+    "verdictDrop": "Candidat : densité {d} < {t} — le pixel est retiré"
+  },
+  "es": {
+    "title": "Filtro de vecindad — Primary Forest Finder",
+    "h1": "Filtro de vecindad — ¿cómo se calcula la densidad de bosque?",
+    "intro": "Haz clic en cualquier píxel verde para seleccionarlo como candidato. Ajusta el radio y el umbral para ver el efecto.",
+    "hint": "Haz clic en un píxel de bosque para mover el candidato",
+    "aria": "Cuadrícula interactiva de píxeles de bosque con filtro de vecindad",
+    "cand": "candidato",
+    "radiusLabel": "Radio de vecindad",
+    "r125": "1.25 km",
+    "thrLabel": "Umbral de densidad mínima",
+    "densLabel": "Densidad del candidato",
+    "densHint": "píxeles bosque ÷ total dentro del círculo",
+    "totalLabel": "Píxeles totales de bosque",
+    "initial": "Iniciales",
+    "kept": "Conservados",
+    "excluded": "Excluidos",
+    "legKept": "bosque conservado",
+    "legExcl": "bosque excluido",
+    "legNon": "no-bosque",
+    "legCircle": "círculo de vecindad",
+    "legCand": "candidato activo",
+    "explainer": "<strong>¿Cómo funciona?</strong> Para cada píxel candidato de bosque primario, la herramienta dibuja un círculo de vecindad a su alrededor. Cuenta cuántos píxeles dentro de ese círculo también son bosque, y divide entre el total de píxeles en el círculo. Si esa densidad es menor que el <strong>umbral</strong>, el píxel se considera demasiado aislado y se <strong>elimina</strong> — aunque haya pasado todos los filtros anteriores de edad, estructura e intervención humana.<br><br>Un <strong>radio mayor</strong> exige que el bosque esté integrado en bloques grandes. Un <strong>umbral mayor</strong> exige más vecinos de bosque, siendo más estricto con el aislamiento.",
+    "footer": "FAO — Evaluación de los recursos forestales mundiales 2025 · Primary Forest Finder (app GEE beta) · Filtro de vecindad",
+    "verdictKeep": "Candidato: densidad {d} ≥ {t} — el píxel se conserva",
+    "verdictDrop": "Candidato: densidad {d} < {t} — el píxel se excluye"
+  }
+};
+
+// ── Language switch (EN / FR / ES). Text lives in I18N; the simulation code is the same for every language.
+// Choose with the buttons, or open the file with ?lang=fr (or en / es) at the end of the address.
+const LANGS = ['en', 'fr', 'es'];
+const LOCALES = { en: 'en-GB', fr: 'fr-FR', es: 'es-ES' };
+let LANG = 'en';
+function t(k) { return (I18N[LANG] && I18N[LANG][k] !== undefined) ? I18N[LANG][k] : (I18N.en[k] !== undefined ? I18N.en[k] : k); }
+function LOC() { return LOCALES[LANG]; }
+function fmtPct(n) { return n + (LANG === 'fr' ? '\u00a0%' : '%'); }
+function fmtKm(v) { return (LANG === 'fr' ? String(v).replace('.', ',') : String(v)) + ' km'; }
+function pickLang() {
+  let l = null;
+  try { l = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+  if (!l) { try { l = localStorage.getItem('pff-viz-lang'); } catch (e) {} }
+  if (!l) { l = (navigator.language || 'en').slice(0, 2); }
+  l = String(l).toLowerCase();
+  return LANGS.includes(l) ? l : 'en';
+}
+function applyLang(l) {
+  LANG = l;
+  document.documentElement.lang = l;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-text]').forEach(el => { el.textContent = t(el.dataset.i18nText); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('[data-pct]').forEach(el => { el.textContent = fmtPct(el.dataset.pct); });
+  document.querySelectorAll('.lang-switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+  try { localStorage.setItem('pff-viz-lang', l); } catch (e) {}
+  update();
+}
+function initLang() {
+  document.querySelectorAll('.lang-switch button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  applyLang(pickLang());
+}
+
+const GRID = 10, CELL = 30;
+const RADII_M = [250, 500, 750, 1000, 1250];
+const PIX_SIZE_M = 250;
+
+const pattern = [
+  [0,0,0,1,1,0,0,0,0,0],
+  [0,0,1,1,1,1,0,0,0,0],
+  [0,1,1,1,1,1,1,0,0,0],
+  [0,1,1,1,1,1,1,1,0,0],
+  [1,1,1,1,0,1,1,1,0,0],
+  [1,1,1,1,1,1,1,0,0,0],
+  [0,1,1,0,1,1,0,0,0,0],
+  [0,0,1,1,1,0,0,0,0,0],
+  [0,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0],
+];
+
+let candR = 4, candC = 3;
+const svgEl = document.getElementById('pixels');
+const cellData = [];
+
+for (let r = 0; r < GRID; r++) {
+  for (let c = 0; c < GRID; c++) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('x', c*CELL); rect.setAttribute('y', r*CELL);
+    rect.setAttribute('width', CELL); rect.setAttribute('height', CELL);
+    rect.setAttribute('rx','2');
+    rect.style.transition = 'fill 0.2s, opacity 0.2s';
+    rect.setAttribute('stroke','#fff');
+    rect.setAttribute('stroke-width','1');
+    g.appendChild(rect);
+    const isForest = pattern[r][c]===1;
+    if (isForest) {
+      g.style.cursor = 'pointer';
+      g.addEventListener('click', () => { candR=r; candC=c; update(); });
+    }
+    svgEl.appendChild(g);
+    cellData.push({g, rect, r, c, isForest});
+  }
+}
+
+function centerPx(r,c) { return {x:c*CELL+CELL/2, y:r*CELL+CELL/2}; }
+
+function update() {
+  const radIdx = parseInt(document.getElementById('radius-slider').value)-1;
+  const radM = RADII_M[radIdx];
+  const threshold = parseInt(document.getElementById('threshold-slider').value);
+  const radPx = (radM/PIX_SIZE_M)*CELL;
+
+  document.getElementById('radius-val').textContent = radM>=1000 ? fmtKm(radM/1000) : radM+' m';
+  document.getElementById('threshold-val').textContent = fmtPct(threshold);
+  document.getElementById('threshold-marker').style.left = threshold+'%';
+
+  const cx = candC*CELL+CELL/2, cy = candR*CELL+CELL/2;
+  document.getElementById('circle-vis').setAttribute('cx', cx);
+  document.getElementById('circle-vis').setAttribute('cy', cy);
+  document.getElementById('circle-vis').setAttribute('r', radPx);
+
+  const cr = document.getElementById('cand-rect');
+  cr.setAttribute('x', candC*CELL); cr.setAttribute('y', candR*CELL);
+  const cl = document.getElementById('cand-label');
+  cl.setAttribute('x', candC*CELL+CELL/2);
+  cl.setAttribute('y', candR > 0 ? candR*CELL-4 : candR*CELL+CELL+12);
+
+  const totalInitial = cellData.filter(d=>d.isForest).length;
+
+  const results = cellData.map(({r,c,isForest}) => {
+    if (!isForest) return {r,c,isForest,density:0,keep:false};
+    const cp = centerPx(r,c);
+    let fIn=0, tIn=0;
+    cellData.forEach(({r:r2,c:c2,isForest:f2}) => {
+      const cp2 = centerPx(r2,c2);
+      const dist = Math.sqrt((cp.x-cp2.x)**2+(cp.y-cp2.y)**2);
+      if (dist<=radPx) { tIn++; if(f2) fIn++; }
+    });
+    const density = tIn>0 ? Math.round(fIn/tIn*100) : 0;
+    return {r,c,isForest,density,keep:density>=threshold};
+  });
+
+  let kept=0, excl=0;
+  results.forEach(d=>{ if(d.isForest){ d.keep?kept++:excl++; } });
+
+  cellData.forEach(({rect,r,c,isForest},i) => {
+    const d = results[i];
+    const cpx = centerPx(r,c);
+    const dist = Math.sqrt((cpx.x-cx)**2+(cpx.y-cy)**2);
+    const inCircle = dist<=radPx;
+    if (!isForest) {
+      rect.setAttribute('fill', inCircle ? '#B4B2A9' : '#D3D1C7');
+      rect.setAttribute('opacity', inCircle ? '0.7' : '0.4');
+    } else {
+      rect.setAttribute('fill', d.keep ? '#1D9E75' : '#F0997B');
+      rect.setAttribute('opacity', inCircle ? '1' : '0.45');
+    }
+  });
+
+  const cand = results.find(d=>d.r===candR&&d.c===candC);
+  const cd = cand ? cand.density : 0;
+  const ck = cand ? cand.keep : false;
+
+  document.getElementById('density-val').textContent = fmtPct(cd);
+  document.getElementById('density-bar').style.width = cd+'%';
+  document.getElementById('density-bar').style.background = ck ? '#1D9E75' : '#D85A30';
+  document.getElementById('total-initial').textContent = totalInitial;
+  document.getElementById('total-kept').textContent = kept;
+  document.getElementById('total-excluded').textContent = excl;
+
+  const v = document.getElementById('verdict');
+  if (ck) {
+    v.textContent = t('verdictKeep').replace('{d}', fmtPct(cd)).replace('{t}', fmtPct(threshold));
+    v.style.background='#e1f5ee'; v.style.color='#085041'; v.style.border='0.5px solid #5dcaa5';
+  } else {
+    v.textContent = t('verdictDrop').replace('{d}', fmtPct(cd)).replace('{t}', fmtPct(threshold));
+    v.style.background='#faece7'; v.style.color='#712b13'; v.style.border='0.5px solid #f0997b';
+  }
+}
+
+initLang();
+</script>
+</body>
+</html>

@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Effect of resolution on zonal statistics — FRA 2025</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #f5f4f0;
+    color: #1a1a18;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .page { max-width: 520px; margin: 0 auto; }
+
+  header { margin-bottom: 1.5rem; }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    background: #e1f5ee;
+    color: #085041;
+    border: 0.5px solid #5dcaa5;
+    border-radius: 20px;
+    padding: 2px 10px;
+    margin-bottom: 10px;
+  }
+  header h1 { font-size: 18px; font-weight: 500; color: #1a1a18; margin-bottom: 4px; }
+  header p  { font-size: 13px; color: #5f5e5a; line-height: 1.6; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    border: 0.5px solid #d3d1c7;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  canvas {
+    width: 100%;
+    display: block;
+    border-radius: 10px;
+    border: 0.5px solid #d3d1c7;
+    margin-bottom: 1rem;
+  }
+
+  .ctrl-block {
+    background: #f5f4f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 1rem;
+  }
+  .ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .ctrl-top label { font-size: 12px; color: #5f5e5a; }
+  .ctrl-top span  { font-size: 20px; font-weight: 500; color: #1a1a18; }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: #d3d1c7;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #1a1a18;
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #888780;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #1a1a18;
+    cursor: pointer;
+    border: 2px solid #fff;
+  }
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #888780;
+    margin-top: 4px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead tr { background: #f5f4f0; }
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 500;
+    color: #5f5e5a;
+    border-bottom: 0.5px solid #d3d1c7;
+  }
+  th:not(:first-child) { text-align: center; }
+  td {
+    padding: 10px 14px;
+    border-bottom: 0.5px solid #ece9e1;
+    color: #1a1a18;
+    vertical-align: middle;
+  }
+  td:not(:first-child) { text-align: center; }
+  tr:last-child td { border-bottom: none; }
+
+  .zone-dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .area-val { font-size: 16px; font-weight: 500; }
+  .area-a-val { color: #993c1d; }
+  .area-b-val { color: #0c447c; }
+
+  .legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #5f5e5a;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 0.5px solid #e8e6e0;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .leg-sq { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+  .explainer {
+    font-size: 12px;
+    color: #5f5e5a;
+    line-height: 1.7;
+  }
+  .explainer strong { color: #1a1a18; font-weight: 500; }
+
+  .note {
+    font-size: 10px;
+    color: #888780;
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: #888780;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 0.5px solid #d3d1c7;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #1c1c1a; color: #e2e0d8; }
+    .card { background: #252523; border-color: #3d3d3a; }
+    .ctrl-block { background: #1c1c1a; }
+    header h1 { color: #e2e0d8; }
+    header p, .explainer { color: #888780; }
+    .explainer strong { color: #e2e0d8; }
+    input[type=range] { background: #3d3d3a; }
+    input[type=range]::-webkit-slider-thumb { background: #e2e0d8; border-color: #252523; }
+    input[type=range]::-moz-range-thumb { background: #e2e0d8; border-color: #252523; }
+    thead tr { background: #1c1c1a; }
+    th { color: #888780; border-bottom-color: #3d3d3a; }
+    td { border-bottom-color: #2c2c2a; color: #e2e0d8; }
+    .legend { border-top-color: #3d3d3a; color: #888780; }
+    .range-labels, .ctrl-block label, .note { color: #5f5e5a; }
+    .ctrl-top span { color: #e2e0d8; }
+    canvas { border-color: #3d3d3a; }
+    footer { border-top-color: #3d3d3a; color: #5f5e5a; }
+  }
+
+  .topline { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .topline .badge { margin-bottom: 0; }
+  .lang-switch { display: flex; gap: 4px; }
+  .lang-switch button { font: inherit; font-size: 11px; padding: 2px 9px; border-radius: 20px; border: 0.5px solid #b4b2a9; background: transparent; color: #5f5e5a; cursor: pointer; }
+  .lang-switch button[aria-pressed="true"] { background: #1a1a18; color: #fff; border-color: #1a1a18; }
+  @media (prefers-color-scheme: dark) {
+    .lang-switch button { border-color: #5f5e5a; color: #888780; }
+    .lang-switch button[aria-pressed="true"] { background: #e2e0d8; color: #1c1c1a; border-color: #e2e0d8; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="topline"><div class="badge">FRA 2025 — Primary Forest Finder</div><div class="lang-switch" role="group" aria-label="Language / Langue / Idioma"><button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="es">ES</button></div></div>
+    <h1 data-i18n="h1">Effect of pixel size on zonal statistics</h1>
+    <p data-i18n="intro">Move the slider to change the resolution. Watch how the primary forest (PF) area changes in opposite directions in the two zones because of the edge effect.</p>
+  </header>
+
+  <div class="card">
+
+    <canvas id="map-canvas" width="460" height="460"></canvas>
+
+    <div class="ctrl-block">
+      <div class="ctrl-top">
+        <label data-i18n="pixLabel">Pixel size</label>
+        <span id="pix-label">30 m</span>
+      </div>
+      <input type="range" min="0" max="4" step="1" value="0" id="res-slider" oninput="update()">
+      <div class="range-labels">
+        <span>30 m</span><span>60 m</span><span>120 m</span><span>240 m</span><span>480 m</span>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th data-i18n="thZone">Zone</th>
+          <th data-i18n="thArea">Estimated PF area (ha)</th>
+          <th data-i18n="thDiff">Difference vs 30 m</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="zone-dot" style="background:#185FA5;"></span><strong data-i18n="zoneA">Zone A</strong></td>
+          <td><span class="area-val area-a-val" id="area-a">—</span></td>
+          <td id="diff-a">—</td>
+        </tr>
+        <tr>
+          <td><span class="zone-dot" style="background:#D85A30;"></span><strong data-i18n="zoneB">Zone B</strong></td>
+          <td><span class="area-val area-b-val" id="area-b">—</span></td>
+          <td id="diff-b">—</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="note" data-i18n="note">Area = no. of PF pixels inside the zone × (pixel size)² ÷ 10,000</p>
+
+    <div class="legend">
+      <div class="legend-item"><div class="leg-sq" style="background:#1D9E75;"></div><span data-i18n="legPF">Primary forest (PF)</span></div>
+      <div class="legend-item"><div class="leg-sq" style="background:#97C459;"></div><span data-i18n="legOF">Other forest</span></div>
+      <div class="legend-item"><div class="leg-sq" style="background:#FAC775;"></div><span data-i18n="legSH">Shrubland</span></div>
+      <div class="legend-item"><div class="leg-sq" style="background:#D3D1C7;"></div><span data-i18n="legBG">No vegetation</span></div>
+      <div class="legend-item"><div class="leg-sq" style="background:#C0392B;"></div><span data-i18n="legRoad">Road (30 m only)</span></div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <p class="explainer">
+      <span data-i18n="explA"></span><br><br>
+      <span data-i18n="explB"></span><br><br>
+      <span data-i18n="explRoad"></span>
+    </p>
+  </div>
+
+  <footer data-i18n="footer">FAO · Forest Resources Assessment 2025 · Primary Forest Finder (GEE App beta)</footer>
+
+</div>
+
+<script>
+const I18N = {
+  "en": {
+    "title": "Effect of resolution on zonal statistics — FRA 2025",
+    "h1": "Effect of pixel size on zonal statistics",
+    "intro": "Move the slider to change the resolution. Watch how the primary forest (PF) area changes in opposite directions in the two zones because of the edge effect.",
+    "pixLabel": "Pixel size",
+    "thZone": "Zone",
+    "thArea": "Estimated PF area (ha)",
+    "thDiff": "Difference vs 30 m",
+    "zoneA": "Zone A",
+    "zoneB": "Zone B",
+    "note": "Area = no. of PF pixels inside the zone × (pixel size)² ÷ 10,000",
+    "legPF": "Primary forest (PF)",
+    "legOF": "Other forest",
+    "legSH": "Shrubland",
+    "legBG": "No vegetation",
+    "legRoad": "Road (30 m only)",
+    "explA": "<strong>Zone A</strong> — dense core of primary forest surrounded by other forest. As the pixel size increases, edge pixels absorb neighbouring sub-pixels that are also forest, and PF remains the dominant category → the estimated area <strong style=\"color:#993c1d\">goes up (overestimation)</strong>.",
+    "explB": "<strong>Zone B</strong> — isolated PF patch surrounded by shrubland and bare ground. As the pixel size increases, the PF sub-pixels become a minority within each block, and the dominant category switches to non-PF → the estimated area <strong style=\"color:#0c447c\">goes down (underestimation)</strong>.",
+    "explRoad": "<strong style=\"color:#C0392B\">Road</strong> — visible as red pixels at 30 m, it disappears as the pixel size increases because it is absorbed by the dominant category of the block (forest or shrubland). It shows how thin linear features get lost at low resolution.",
+    "footer": "FAO · Forest Resources Assessment 2025 · Primary Forest Finder (GEE App beta)",
+    "reference": "reference"
+  },
+  "fr": {
+    "title": "Effet de la résolution sur les statistiques zonales — FRA 2025",
+    "h1": "Effet de la taille des pixels sur les statistiques zonales",
+    "intro": "Déplacez le curseur pour changer la résolution. Observez comment la superficie de forêt primaire (FP) varie en sens opposé dans les deux zones, à cause de l'effet de bordure.",
+    "pixLabel": "Taille de pixel",
+    "thZone": "Zone",
+    "thArea": "Superficie FP estimée (ha)",
+    "thDiff": "Écart par rapport à 30 m",
+    "zoneA": "Zone A",
+    "zoneB": "Zone B",
+    "note": "Superficie = nb de pixels FP dans la zone × (taille de pixel)² ÷ 10 000",
+    "legPF": "Forêt primaire (FP)",
+    "legOF": "Autre forêt",
+    "legSH": "Végétation arbustive",
+    "legBG": "Sans végétation",
+    "legRoad": "Route (à 30 m seulement)",
+    "explA": "<strong>Zone A</strong> — noyau dense de forêt primaire entouré d'autre forêt. Quand la taille des pixels augmente, les pixels de bordure absorbent des sous-pixels voisins qui sont aussi de la forêt, et la FP reste la catégorie dominante → la superficie estimée <strong style=\"color:#993c1d\">augmente (surestimation)</strong>.",
+    "explB": "<strong>Zone B</strong> — îlot isolé de FP entouré de végétation arbustive et de sol nu. Quand la taille des pixels augmente, les sous-pixels FP deviennent minoritaires dans chaque bloc et la catégorie dominante bascule vers non-FP → la superficie estimée <strong style=\"color:#0c447c\">diminue (sous-estimation)</strong>.",
+    "explRoad": "<strong style=\"color:#C0392B\">Route</strong> — visible en pixels rouges à 30 m, elle disparaît quand la taille des pixels augmente, car elle est absorbée par la catégorie dominante du bloc (forêt ou végétation arbustive). Cela montre comment les éléments linéaires fins se perdent à faible résolution.",
+    "footer": "FAO · Évaluation des ressources forestières mondiales 2025 · Primary Forest Finder (application GEE, version bêta)",
+    "reference": "référence"
+  },
+  "es": {
+    "title": "Efecto de resolución en estadística zonal — FRA 2025",
+    "h1": "Efecto del tamaño de píxel en la estadística zonal",
+    "intro": "Mueve el slider para cambiar la resolución. Observa cómo el área de bosque primario (PF) cambia de forma opuesta en las dos zonas según el efecto de borde.",
+    "pixLabel": "Tamaño de píxel",
+    "thZone": "Zona",
+    "thArea": "Área PF estimada (ha)",
+    "thDiff": "Diferencia vs 30 m",
+    "zoneA": "Zona A",
+    "zoneB": "Zona B",
+    "note": "Área = n° píxeles PF dentro de la zona × (tamaño de píxel)² ÷ 10 000",
+    "legPF": "Bosque primario (PF)",
+    "legOF": "Otro bosque",
+    "legSH": "Matorral",
+    "legBG": "Sin vegetación",
+    "legRoad": "Carretera (solo a 30 m)",
+    "explA": "<strong>Zona A</strong> — núcleo denso de bosque primario rodeado de otro bosque. Al aumentar el tamaño de píxel, los píxeles de borde absorben subpíxeles vecinos que también son bosque, y PF sigue siendo la categoría dominante → el área estimada <strong style=\"color:#993c1d\">sube (sobreestimación)</strong>.",
+    "explB": "<strong>Zona B</strong> — parche de PF aislado rodeado de matorral y sin vegetación. Al aumentar el tamaño de píxel, los subpíxeles PF quedan en minoría dentro de cada bloque, y la categoría dominante pasa a ser no-PF → el área estimada <strong style=\"color:#0c447c\">baja (subestimación)</strong>.",
+    "explRoad": "<strong style=\"color:#C0392B\">Carretera</strong> — visible como píxeles rojos a 30 m, desaparece al aumentar el tamaño de píxel porque queda absorbida por la categoría dominante del bloque (bosque o matorral). Ilustra cómo elementos lineales finos se pierden con baja resolución.",
+    "footer": "FAO · Evaluación de los recursos forestales mundiales 2025 · Primary Forest Finder (app GEE beta)",
+    "reference": "referencia"
+  }
+};
+
+// ── Language switch (EN / FR / ES). Text lives in I18N; the simulation code is the same for every language.
+// Choose with the buttons, or open the file with ?lang=fr (or en / es) at the end of the address.
+const LANGS = ['en', 'fr', 'es'];
+const LOCALES = { en: 'en-GB', fr: 'fr-FR', es: 'es-ES' };
+let LANG = 'en';
+function t(k) { return (I18N[LANG] && I18N[LANG][k] !== undefined) ? I18N[LANG][k] : (I18N.en[k] !== undefined ? I18N.en[k] : k); }
+function LOC() { return LOCALES[LANG]; }
+function fmtPct(n) { return n + (LANG === 'fr' ? '\u00a0%' : '%'); }
+function fmtKm(v) { return (LANG === 'fr' ? String(v).replace('.', ',') : String(v)) + ' km'; }
+function pickLang() {
+  let l = null;
+  try { l = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+  if (!l) { try { l = localStorage.getItem('pff-viz-lang'); } catch (e) {} }
+  if (!l) { l = (navigator.language || 'en').slice(0, 2); }
+  l = String(l).toLowerCase();
+  return LANGS.includes(l) ? l : 'en';
+}
+function applyLang(l) {
+  LANG = l;
+  document.documentElement.lang = l;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-text]').forEach(el => { el.textContent = t(el.dataset.i18nText); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('[data-pct]').forEach(el => { el.textContent = fmtPct(el.dataset.pct); });
+  document.querySelectorAll('.lang-switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+  try { localStorage.setItem('pff-viz-lang', l); } catch (e) {}
+  update();
+}
+function initLang() {
+  document.querySelectorAll('.lang-switch button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  applyLang(pickLang());
+}
+
+const CATS = {
+  PF: { color: '#1D9E75' },
+  OF: { color: '#97C459' },
+  SH: { color: '#FAC775' },
+  BG: { color: '#D3D1C7' },
+};
+
+const GF = 14;
+const fine = [
+  ['BG','BG','BG','BG','BG','OF','OF','OF','BG','BG','BG','BG','BG','BG'],
+  ['BG','BG','BG','OF','OF','OF','PF','PF','OF','BG','BG','BG','BG','BG'],
+  ['BG','BG','OF','OF','PF','PF','PF','PF','PF','OF','BG','BG','BG','BG'],
+  ['BG','OF','OF','PF','PF','PF','PF','PF','PF','PF','OF','BG','BG','BG'],
+  ['BG','OF','PF','PF','PF','PF','PF','PF','PF','PF','OF','BG','BG','BG'],
+  ['OF','OF','PF','PF','PF','PF','PF','PF','PF','OF','OF','BG','BG','BG'],
+  ['OF','PF','PF','PF','PF','PF','PF','PF','OF','OF','SH','BG','BG','BG'],
+  ['BG','OF','PF','PF','PF','PF','PF','OF','OF','SH','SH','BG','BG','BG'],
+  ['BG','BG','OF','OF','PF','PF','OF','OF','SH','SH','SH','SH','BG','BG'],
+  ['BG','BG','SH','OF','OF','OF','OF','SH','SH','SH','SH','SH','BG','BG'],
+  ['BG','BG','SH','SH','SH','SH','SH','SH','SH','BG','BG','BG','BG','BG'],
+  ['BG','BG','BG','SH','SH','SH','SH','SH','BG','BG','BG','BG','BG','BG'],
+  ['BG','BG','BG','BG','SH','SH','SH','BG','BG','BG','BG','BG','BG','BG'],
+  ['BG','BG','BG','BG','BG','BG','BG','BG','BG','BG','BG','BG','BG','BG'],
+];
+
+const ZONE_A = { cx: 6.5, cy: 3.5, rx: 3.2, ry: 2.2 };
+const ZONE_B = { cx: 2.5, cy: 6.5, rx: 2.0, ry: 1.8 };
+
+function inZone(z, fc, fr) {
+  const dx = (fc + 0.5) - z.cx, dy = (fr + 0.5) - z.cy;
+  return (dx * dx) / (z.rx * z.rx) + (dy * dy) / (z.ry * z.ry) <= 1;
+}
+
+const PIX_LABELS = ['30 m', '60 m', '120 m', '240 m', '480 m'];
+const FACTORS    = [1, 2, 4, 8, 16];
+const CANVAS_SIZE = 460;
+
+function dominant(cells) {
+  const f = {};
+  cells.forEach(c => { f[c] = (f[c] || 0) + 1; });
+  return Object.entries(f).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function getCoarseGrid(factor) {
+  const NC = Math.ceil(GF / factor);
+  const grid = [];
+  for (let br = 0; br < NC; br++) {
+    for (let bc = 0; bc < NC; bc++) {
+      const subs = [];
+      for (let dr = 0; dr < factor; dr++)
+        for (let dc = 0; dc < factor; dc++) {
+          const fr = br * factor + dr, fc = bc * factor + dc;
+          if (fr < GF && fc < GF) subs.push(fine[fr][fc]);
+        }
+      grid.push({ br, bc, dom: dominant(subs) });
+    }
+  }
+  return grid;
+}
+
+function countPF(factor, zone) {
+  if (factor === 1) {
+    let n = 0;
+    for (let r = 0; r < GF; r++)
+      for (let c = 0; c < GF; c++)
+        if (fine[r][c] === 'PF' && inZone(zone, c, r)) n++;
+    return n;
+  }
+  const grid = getCoarseGrid(factor);
+  let n = 0;
+  grid.forEach(({ br, bc, dom }) => {
+    if (dom !== 'PF') return;
+    const cellCX = bc * factor + factor / 2;
+    const cellCY = br * factor + factor / 2;
+    if (inZone(zone, cellCX - 0.5, cellCY - 0.5)) n++;
+  });
+  return n;
+}
+
+function drawMap(factor) {
+  const canvas = document.getElementById('map-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+  if (factor === 1) {
+    const CF = CANVAS_SIZE / GF;
+    for (let r = 0; r < GF; r++)
+      for (let c = 0; c < GF; c++) {
+        ctx.fillStyle = CATS[fine[r][c]].color;
+        ctx.beginPath();
+        ctx.roundRect(c * CF + 0.5, r * CF + 0.5, CF - 1, CF - 1, 2);
+        ctx.fill();
+      }
+
+    // Road: diagonal strip in the outer SH→BG transition zone (rows 8-13, cols 8-13)
+    const road = [
+      [8,12],[8,13],
+      [9,11],[9,12],
+      [10,9],[10,10],
+      [11,8],[11,9],
+      [12,7],[12,8],
+      [13,6],[13,7]
+    ];
+    road.forEach(([r, c]) => {
+      if (r >= 0 && r < GF && c >= 0 && c < GF) {
+        ctx.fillStyle = '#C0392B';
+        ctx.beginPath();
+        ctx.roundRect(c * CF + 0.5, r * CF + 0.5, CF - 1, CF - 1, 2);
+        ctx.fill();
+        // darker border to look like a road
+        ctx.strokeStyle = 'rgba(80,0,0,0.4)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.roundRect(c * CF + 0.5, r * CF + 0.5, CF - 1, CF - 1, 2);
+        ctx.stroke();
+      }
+    });
+
+  } else {
+    const grid = getCoarseGrid(factor);
+    const NC = Math.ceil(GF / factor);
+    const CC = CANVAS_SIZE / NC;
+    grid.forEach(({ br, bc, dom }) => {
+      ctx.fillStyle = CATS[dom].color;
+      ctx.beginPath();
+      ctx.roundRect(bc * CC + 0.5, br * CC + 0.5, CC - 1, CC - 1, Math.min(6, CC * 0.12));
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bc * CC + 0.5, br * CC + 0.5, CC - 1, CC - 1, Math.min(6, CC * 0.12));
+      ctx.stroke();
+    });
+  }
+
+  const scl = CANVAS_SIZE / GF;
+
+  ctx.save();
+  ctx.strokeStyle = '#185FA5';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(ZONE_A.cx * scl, ZONE_A.cy * scl, ZONE_A.rx * scl, ZONE_A.ry * scl, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(24,95,165,0.1)';
+  ctx.fill();
+  ctx.fillStyle = '#0c447c';
+  ctx.font = 'bold 15px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('A', ZONE_A.cx * scl, (ZONE_A.cy - ZONE_A.ry) * scl - 8);
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle = '#D85A30';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(ZONE_B.cx * scl, ZONE_B.cy * scl, ZONE_B.rx * scl, ZONE_B.ry * scl, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(216,90,48,0.1)';
+  ctx.fill();
+  ctx.fillStyle = '#712B13';
+  ctx.font = 'bold 15px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('B', ZONE_B.cx * scl, (ZONE_B.cy - ZONE_B.ry) * scl - 8);
+  ctx.restore();
+}
+
+const base30A = countPF(1, ZONE_A) * 30 * 30 / 10000;
+const base30B = countPF(1, ZONE_B) * 30 * 30 / 10000;
+
+function fmtDiff(d) {
+  if (d === 0) return '<span style="color:#888780">' + t('reference') + '</span>';
+  const sign = d > 0 ? '+' : '';
+  const col  = d > 0 ? '#993c1d' : '#0c447c';
+  const arr  = d > 0 ? '▲' : '▼';
+  return `<span style="color:${col}">${arr} ${sign}${Math.round(d).toLocaleString(LOC())} ha</span>`;
+}
+
+function update() {
+  const idx    = parseInt(document.getElementById('res-slider').value);
+  const factor = FACTORS[idx];
+  const pixM   = [30, 60, 120, 240, 480][idx];
+
+  document.getElementById('pix-label').textContent = PIX_LABELS[idx];
+
+  drawMap(factor);
+
+  const nA  = countPF(factor, ZONE_A);
+  const nB  = countPF(factor, ZONE_B);
+  const haA = Math.round(nA * factor * factor * 30 * 30 / 10000);
+  const haB = Math.round(nB * factor * factor * 30 * 30 / 10000);
+
+  document.getElementById('area-a').textContent = haA.toLocaleString(LOC()) + ' ha';
+  document.getElementById('area-b').textContent = haB.toLocaleString(LOC()) + ' ha';
+  document.getElementById('diff-a').innerHTML   = fmtDiff(haA - base30A);
+  document.getElementById('diff-b').innerHTML   = fmtDiff(haB - base30B);
+}
+
+initLang();
+</script>
+</body>
+</html>
