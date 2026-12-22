@@ -9,7 +9,7 @@ This repository supports countries with primary forest reporting through three c
 
 ## 1. GEE JavaScript App (`pff_4.js`, `pff_connectivity*.js`, `pff_cepi.js`, `modules/`)
 
-The current production script is `pff_4.js`. Older versions (`pff.js`, `pff_3.js`, `old_pff.js`, `old_pff2/`) are kept for reference but should not be modified.
+The current production script is `pff_4.js`. Older versions (`gee_scripts/pff_3.js`, `gee_scripts/old_pff.js`, `gee_scripts/old_pff2`) are kept for reference but should not be modified.
 
 - This is a Google Earth Engine (GEE) JavaScript app.
 - Code must be compatible with the GEE Code Editor environment.
@@ -157,8 +157,8 @@ See `docs/specs/PFF_QGIS_WORKFLOW_DOC_UPDATES.md` for 10 known ambiguities inclu
 
 When modifying the plugin, check these documents for context:
 - `planning/tasks_260417_organised.md` — current task backlog and open questions (check first)
-- `docs/QGIS_Walkthrough_Ann_Rotich_V0.md` — Ann Rotich's canonical technical workflow (fallback when plugin has bugs, or for users who prefer manual QGIS steps)
-- `docs/PFF_QGIS_Workshop_Guide_DRAFT.md` — end-user workshop guide
+- `planning/QGIS_Walkthrough_Ann_Rotich_V0.md` (local only) — Ann Rotich's canonical technical workflow (fallback when plugin has bugs, or for users who prefer manual QGIS steps)
+- `docs/archive/PFF_QGIS_Workshop_Guide_DRAFT.md` — superseded end-user workshop guide (current guides: `docs/workshop/`)
 - `docs/specs/PFF_QGIS_PROCESSING_TOOL_SPEC.md` — input/output definitions
 - `docs/specs/PFF_QGIS_WORKFLOW_AI_REFERENCE.md` — conceptual workflow description
 - `docs/specs/PFF_QGIS_PYTHON_PSEUDOCODE.md` — pseudocode for code generation

@@ -8,7 +8,7 @@ Entry-point context for Claude Code sessions. Keep short — this is auto-loaded
 
 Three complementary components for national primary forest mapping:
 
-1. **GEE JavaScript app** — [pff_4.js](pff_4.js) — global-scale analysis via Google Earth Engine. Current production script; older versions (`pff.js`, `pff_3.js`, `old_pff*`) kept for reference only.
+1. **GEE JavaScript app** — [pff_4.js](pff_4.js) — global-scale analysis via Google Earth Engine. Current production script; older versions (`gee_scripts/pff_3.js`, `gee_scripts/old_pff*`) kept for reference only.
 2. **QGIS Processing plugin** — [pff_qgis_tools/](pff_qgis_tools/) — desktop workflow for mixing national + global data and bespoke analysis.
 3. **Preprocessing notebooks** — [preprocessing/](preprocessing/) — extract OSM/Microsoft Roads/WDB/etc. into GEE-ready formats. See [preprocessing/osm_local/README.md](preprocessing/osm_local/README.md) for the Conda/pyosmium caveat.
 
@@ -18,9 +18,9 @@ The two tools are complementary: GEE provides consistent preprocessed exports (h
 
 ## Current versions
 
-- **pff_4.js** — see top-of-file `PFF_SCRIPT_VERSION` (add if missing per task 10 in backlog)
+- **pff_4.js** — see top-of-file `PFF_SCRIPT_VERSION`
 - **modules/timeSeriesAnthro.js** — `MODULE_VERSION` at top of file; bump it whenever a dataset, asset ID, threshold or processing step changes (recorded in run metadata + methods note). Known data problems go in its `KNOWN_ISSUES` list (printed in the methods note); remove an entry when fixed.
-- **QGIS plugin** — v0.8.0 (see `pff_qgis_tools/metadata.txt` and `full_workflow.py` `PFF_VERSION`)
+- **QGIS plugin** — v0.16.0-beta.17 (see `pff_qgis_tools/metadata.txt` and `full_workflow.py` `PFF_VERSION`)
 
 ---
 
@@ -72,13 +72,13 @@ The two tools are complementary: GEE provides consistent preprocessed exports (h
 - **Plugin entry point:** [pff_qgis_tools/pff_plugin.py](pff_qgis_tools/pff_plugin.py)
 - **Plugin algorithms:** [pff_qgis_tools/algorithms/](pff_qgis_tools/algorithms/) (one file per tool)
 - **Plugin shared utilities:** [pff_qgis_tools/utils.py](pff_qgis_tools/utils.py)
-- **GEE anthropogenic datasets module:** [modules/timeseriesAnthro.js](modules/timeseriesAnthro.js)
-- **GEE connectivity methods:** [modules/pff_connectivity.js](modules/pff_connectivity.js), [pff_connectivity_simple.js](pff_connectivity_simple.js)
+- **GEE anthropogenic datasets module:** [modules/timeSeriesAnthro.js](modules/timeSeriesAnthro.js) (saved in GEE as `modules/timeseriesAnthro.js`)
+- **GEE connectivity methods:** [gee_scripts/pff_connectivity.js](gee_scripts/pff_connectivity.js), [gee_scripts/pff_connectivity_simple.js](gee_scripts/pff_connectivity_simple.js)
 
 ---
 
 ## Notes for future sessions
 
 - When a concept has two names across GEE vs QGIS (e.g. GEE "Refine Output" = plugin file `connectivity_filter.py`), the pff_4.js terminology is canonical — align QGIS to match.
-- Plugin minimum QGIS version: 3.38 per `metadata.txt`, but a version check in `pff_plugin.py` warns under 3.28 (set there for wider workshop compatibility — see discussion in session memory).
+- Plugin minimum QGIS version: a version check in `pff_plugin.py` warns under 3.28 (`metadata.txt` says 3.10; the README recommends 3.44, 64-bit) (set there for wider workshop compatibility — see discussion in session memory).
 - When adding user-facing text to the plugin, avoid mentioning "matches GEE tool" — irrelevant to the QGIS user. Keep those notes in the workshop guide Appendix D.

@@ -24,13 +24,13 @@ For the (i)-button popup body, render: `description` + blank line + `citation.te
 
 ## UX plan — adding info without making the page busy
 
-> **Status: not yet implemented.** The `datasets_panel_mockup.js` file referenced below does **not** currently exist in the repo — create it (or drop the reference) when building the panel. The `pff_4.js:NNNN` line numbers are from v4.14.1 and have since drifted; treat them as approximate.
+> **Status: not yet implemented.** The `datasets_panel_mockup.js` file referenced below is in `docs/archive/` and is not wired into the app. The `pff_4.js:NNNN` line numbers are from v4.14.1 and have since drifted; treat them as approximate.
 
 The PFF GEE app side panel is already dense (forest source + sliders + buffer toggles + tier rescues + exports + legend + stats). The plan below adds dataset info using **one entry point** plus **two narrow exceptions** — no per-slider clutter.
 
 ### 1. Single primary entry — top-bar "📊 Datasets" button
 - Add one button in the top bar (mirroring the existing About / Recenter buttons at `pff_4.js:2055-2070`).
-- Click → opens [`datasets_panel_mockup.js`](datasets_panel_mockup.js) `datasetsContent` panel (scrollable, grouped, status-chipped). This is where 95% of dataset curiosity gets answered.
+- Click → opens [`datasets_panel_mockup.js`](archive/datasets_panel_mockup.js) `datasetsContent` panel (scrollable, grouped, status-chipped). This is where 95% of dataset curiosity gets answered.
 - **Cost:** one new top-bar button, one panel, zero changes to the analysis workflow.
 - **Lazy-render:** build the panel on first click, not at app start, so cold-load speed is unaffected.
 
@@ -104,7 +104,7 @@ When user clicks 📊:
 ```
 
 ### Mockup file
-[`docs/datasets_panel_mockup.js`](datasets_panel_mockup.js) is a drop-in GEE-UI module that implements both patterns. To wire up: import it in `pff_4.js`, place `datasetsButton` in the top bar, place `datasetsContent` and `infoPopupContent` somewhere on the page (e.g. main map overlay), and call `makeInfoButton('hansen_gfc_v1_12')` on the forest dropdown row.
+[`docs/archive/datasets_panel_mockup.js`](archive/datasets_panel_mockup.js) is a drop-in GEE-UI module that implements both patterns. To wire up: import it in `pff_4.js`, place `datasetsButton` in the top bar, place `datasetsContent` and `infoPopupContent` somewhere on the page (e.g. main map overlay), and call `makeInfoButton('hansen_gfc_v1_12')` on the forest dropdown row.
 
 ---
 

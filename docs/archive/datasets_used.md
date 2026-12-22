@@ -2,7 +2,7 @@
 
 Primary Forest Finder combines 14 global datasets to delineate candidate primary forest areas. This page summarises what's actively wired into the analysis (current code: `pff_4.js` v4.15.7-beta.1, QGIS plugin v0.16.0-beta.1).
 
-For full citations + DOIs see [`datasets_global.md`](datasets_global.md). For the code-level audit see [`datasets_usage_table.md`](datasets_usage_table.md).
+For full citations + DOIs see [`datasets_global.md`](../datasets_global.md). For the code-level audit see [`datasets_usage_table.md`](datasets_usage_table.md).
 
 ---
 
@@ -82,10 +82,10 @@ You can pick either as the forest source. GLAD gives consistent multi-date heigh
 | 🔵 Commented-out alternatives | 10 |
 | **Total tracked** | **36** |
 
-Canonical source: [`datasets_global.json`](datasets_global.json). Last verified against code: 2026-05-11.
+Canonical source: [`datasets_global.json`](../datasets_global.json). Last verified against code: 2026-05-11.
 
 ---
 
 ## How to add a dataset
 
-See [`.github/agents/add-dataset.agent.md`](../.github/agents/add-dataset.agent.md) for the standard pattern: add the loader, OR it into the right composite, register in `datasets_global.json`, and refresh this page.
+See [`.github/agents/add-dataset.agent.md`](../../.github/agents/add-dataset.agent.md) for the standard pattern: add the loader, OR it into the right composite, register in `datasets_global.json`, and refresh this page.

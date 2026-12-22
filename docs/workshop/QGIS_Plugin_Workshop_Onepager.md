@@ -40,7 +40,7 @@ Config                     ← save/load settings + performance options
 | Run speed | Runs at fine resolution (e.g. 30 m) are 5–10× slower than 90 m | Resample only the **forest raster** to 90 m before feeding it to §2 (use *Warp (reproject)* with resampling method **Mode**). Everything else aligns to it automatically. See *Coarsening the forest raster* below. |
 | §7 Validation | Vectorise + validation sampling is **work in progress**, mostly produced for this workshop's validation session. Schema and outputs may change between plugin versions. | Treat outputs as draft. Tested with Bhutan data. |
 
-For the full list see [`known_issues.md`](known_issues.md).
+For the full list see [`known_issues.md`](../known_issues.md).
 
 ---
 

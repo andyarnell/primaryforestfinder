@@ -2,7 +2,7 @@
 
 Organised by the four numbered sections in the app: **1. Time Period · 2. Tree Cover · 3. Human Influence · 4. Refine Output**. Each table includes the citation and source page so you can follow up on any dataset.
 
-For full machine-readable metadata see [`datasets_global.json`](datasets_global.json).
+For full machine-readable metadata see [`datasets_global.json`](../datasets_global.json).
 
 ---
 

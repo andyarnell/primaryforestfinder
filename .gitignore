@@ -5,9 +5,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 
-# QGIS plugin build artifacts
-pff_qgis_tools/dist/*.zip
-
 # QGIS processing temporary files
 *.tif.aux.xml
 
@@ -42,3 +39,21 @@ tests/local_paths.py
 
 # Local working analyses (private, not for publication)
 assessments/
+
+# Local reference reading in docs/ (papers, guidelines) - not for the repo
+docs/*.pdf
+docs/*.docx
+
+# Notebook checkpoints, logs, Office lock files
+.ipynb_checkpoints/
+*.log
+~$*
+
+# Secrets
+.env
+*credentials*.json
+
+# Stray data files at the repo root
+/*.gpkg
+/*.csv
+/*.tif

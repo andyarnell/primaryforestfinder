@@ -1,6 +1,6 @@
 # PFF Output Naming Convention (Option D)
 
-*Decided 2026-04-26, refined with FRA-aligned schema 2026-04-27. See [planning/tasks_260425_merged.md → P1.13, P1.16, P1.19, P1.20](../../planning/tasks_260425_merged.md) for the backlog. Helper utility implemented in `pff_qgis_tools/utils.py` (Python) and `pff_4.js` (JavaScript) — see those modules for the canonical reference implementation.*
+*Decided 2026-04-26, refined with FRA-aligned schema 2026-04-27. See `planning/tasks_260425_merged.md` (local only) → P1.13, P1.16, P1.19, P1.20 for the backlog. Helper utility implemented in `pff_qgis_tools/utils.py` (Python) and `pff_4.js` (JavaScript) — see those modules for the canonical reference implementation.*
 
 ## Schema
 
@@ -515,8 +515,8 @@ Sorted alphabetically the file groups naturally by country + step, with the plat
 
 ## See also
 
-- [`planning/tasks_260425_merged.md`](../../planning/tasks_260425_merged.md) — backlog entries P1.13, P1.16, P1.17, P1.18, P1.19, P1.20, P2.20, P2.21
+- `planning/tasks_260425_merged.md` (local only) — backlog entries P1.13, P1.16, P1.17, P1.18, P1.19, P1.20, P2.20, P2.21
 - [`pff_qgis_tools/utils.py`](../../pff_qgis_tools/utils.py) — Python helper + constants
 - [`pff_4.js`](../../pff_4.js) — JavaScript helper + constants
 - [`modules/fraStats.js`](../../modules/fraStats.js) — FRA 2025 lookup tables (forest area, primary forest, naturally regenerating)
-- [`modules/timeseriesAnthro.js`](../../modules/timeseriesAnthro.js) — `processingPlantationsMosaic()` (slated for FRA-correct refactor per P1.20)
+- [`modules/timeSeriesAnthro.js`](../../modules/timeSeriesAnthro.js) — `processingPlantationsMosaic()` (slated for FRA-correct refactor per P1.20)

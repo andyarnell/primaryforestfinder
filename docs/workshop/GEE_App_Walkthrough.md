@@ -2,7 +2,7 @@
 
 **A 1-hour hands-on testing session**
 
-Companion to the QGIS walkthrough ([`QGIS_Walkthrough_Ann_Rotich_V0.md`](QGIS_Walkthrough_Ann_Rotich_V0.md)). This sheet covers the cloud-based GEE app using global default datasets. Data export is currently script-mode only and is not covered here.
+Companion to the [QGIS plugin walkthrough](QGIS_Plugin_Walkthrough.md). This sheet covers the cloud-based GEE app using global default datasets. Data export is currently script-mode only and is not covered here.
 
 **Audience:** national authorities and GIS practitioners. No programming required — everything is point-and-click in a browser.
 
